@@ -33,6 +33,8 @@ for (const db of [null, process.env.TEST_DATABASE_URL].filter((x, i) => !i || x)
   await go('/answer', { product: 'us', who: 'Sam' }); A.equal(s.result.key, 'hold');
   await go('/answer', { product: 'us', who: 'Sam', ok_to_feature: true }); A.equal(s.result.key, 'clear'); A.equal(s.answer.by, 'jo@example.com');
   await go('', { center_id: 'TN_1' }, 'PATCH'); A.equal(s.answer, null); A.equal(s.usage, null); A.equal(s.result.on, false); A.equal(s.result.key, 'stop');
+  A.deepEqual((await c('GET', '/api/centers?state=&q=county')).centers.map(x => [x.id, x.state]), [['TN_1', 'TN'], ['TN_9', 'TN']]); A.equal((await c('GET', '/api/centers?state=CA&q=county')).centers.length, 0); A.equal((await c('GET', '/api/centers?state=C&q=county')).centers.length, 0);
+  let blank = await c('POST', '/api/stories', { text: 'Dispatchers in Maple County used video chat to find a man.' }); A.equal(blank.state, ''); blank = await c('PATCH', `/api/stories/${blank.id}`, { rev: blank.rev, state: '', center_id: 'TN_9' }); A.equal(blank.state, 'TN');
   const keep = s; A.equal((await c('POST', `/api/stories/${s.id}/answer`, { rev: s.rev, product: 'us', who: '' })).code, 400); A.equal((await c('PATCH', `/api/stories/${s.id}`, { rev: s.rev, feature: 'toString' })).code, 400); A.equal((await c('PATCH', `/api/stories/${s.id}`, { rev: s.rev, url: 'javascript:alert(1)' })).code, 400); A.equal((await c('GET', '/api/stories/99999')).code, 404);
   A.equal((await c('GET', `/api/stories/${s.id}`)).rev, keep.rev); A.ok(calls <= 4, 'sign-in is cached');
 });
