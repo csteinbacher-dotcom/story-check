@@ -40,3 +40,8 @@ for (const db of [null, process.env.TEST_DATABASE_URL].filter((x, i) => !i || x)
   const keep = s; A.equal((await c('POST', `/api/stories/${s.id}/answer`, { rev: s.rev, product: 'us', who: '' })).code, 400); A.equal((await c('PATCH', `/api/stories/${s.id}`, { rev: s.rev, feature: 'toString' })).code, 400); A.equal((await c('PATCH', `/api/stories/${s.id}`, { rev: s.rev, url: 'javascript:alert(1)' })).code, 400); A.equal((await c('GET', '/api/stories/99999')).code, 404);
   A.equal((await c('GET', `/api/stories/${s.id}`)).rev, keep.rev); A.ok(calls <= 4, 'sign-in is cached');
 });
+test('front door forwards and shows nothing', async t => {
+  const p = require('child_process').spawn(process.execPath, ['server.js'], { cwd: require('path').join(__dirname, '..'), env: { ...process.env, PORT: '8123', REDIRECT_TO: 'https://app.example.com' } }); t.after(() => p.kill());
+  await new Promise(r => p.stdout.on('data', r)); const g = u => fetch('http://127.0.0.1:8123' + u, { redirect: 'manual' });
+  A.equal((await g('/healthz')).status, 200); for (const u of ['/', '/api/start', '//evil.com', '/?x=https://evil.com']) { const r = await g(u); A.equal(r.status, 302); A.equal(r.headers.get('location'), 'https://app.example.com/'); A.equal(await r.text(), ''); }
+});
