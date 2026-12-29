@@ -31,11 +31,11 @@ async function app(store) {
     if ('state' in b) { s.state = str(b.state, 2).toUpperCase(); }
     if ('feature' in b) { if (!Object.hasOwn(L.FEATURES, b.feature)) throw new Bad('Choose what the story credits to us.'); if (s.feature !== b.feature) s.usage = null; s.feature = b.feature; }
     if ('date' in b) { const d = str(b.date, 10); if (d && (L.day(d) !== d || d > new Date(Date.now() + 864e5).toISOString().slice(0, 10))) throw new Bad('Check the date it happened.'); if (s.date !== d) s.usage = null; s.date = d; }
-    if ('center_id' in b) { const id = str(b.center_id, 60) || null; if (id && !await store.center(id)) throw new Bad('That center isn’t in the list.'); if (s.center_id !== id) { s.usage = null; s.answer = null; } s.center_id = id; }
+    if ('center_id' in b) { const id = str(b.center_id, 60) || null; const m = id && await store.center(id); if (id && !m) throw new Bad('That center isn’t in the list.'); if (m) s.state = m.state; if (s.center_id !== id) { s.usage = null; s.answer = null; } s.center_id = id; }
   };
   const routes = {
     'GET /api/start': async (_, me) => ({ me, durable: store.durable, info: await store.info(), features: Object.entries(L.FEATURES).map(([k, f]) => ({ k, label: f.label })), company: C.company, ask_where: C.ask_where, message: C.message, centers_request: L.centersRequest(), stories: await Promise.all((await store.list()).map(async s => { const v = await view(s); return { id: v.id, title: v.title, by: v.by, at: v.at, center: v.center?.name || '', key: v.result.key, result: v.result.title }; })) }),
-    'GET /api/centers': async r => { const s = str(r.q.get('state'), 2).toUpperCase(), q = str(r.q.get('q'), 80).replace(/\s+(county|parish)$/i, ''); return { centers: /^[A-Z]{2}$/.test(s) && q.length > 1 ? (await store.search(s, q)).map(c => ({ id: c.id, name: c.name })) : [] }; },
+    'GET /api/centers': async r => { const s = str(r.q.get('state'), 2).toUpperCase(), q = str(r.q.get('q'), 80).replace(/\s+(county|parish)$/i, ''); return { centers: /^([A-Z]{2})?$/.test(s) && q.length > 1 ? (await store.search(s, q)).map(c => ({ id: c.id, name: c.name, state: c.state })) : [] }; },
     'POST /api/centers': async (r, me) => { const l = tryRead(() => L.readCenters(r.b.csv)), info = { count: l.length, as_of: l.map(c => c.as_of).sort()[0], by: me, at: new Date().toISOString() }; await store.putCenters(l, info); return { info }; },
     'POST /api/stories': async (r, me) => {
       const url = str(r.b.url, 2000); let a = { title: '', published: '', text: str(r.b.text, 60000) };
