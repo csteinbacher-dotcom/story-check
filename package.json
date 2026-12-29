@@ -1,0 +1,17 @@
+{
+  "name": "story-check",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Checks a news story before it is posted: was the feature on, was it used that day, and what did the center say.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
