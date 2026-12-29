@@ -15,6 +15,7 @@ Rules, no AI. See `decide` in `lib/logic.js`.
 - `APP_CONFIG`: JSON with the company's names, sign-in and data requests. Keys are in `lib/config.js`.
 - `DATABASE_URL`: Postgres. Without it, stories are lost on restart.
 - `NODE_ENV=production`: turns off the local sign-in.
+- `REDIRECT_TO`: runs a front door instead of the app. It holds no data and forwards every page to this address.
 - `PORT`: set by the platform. Health check: `/healthz`.
 
 Keep company data, names and requests out of this repository.

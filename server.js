@@ -69,4 +69,5 @@ async function app(store) {
   });
 }
 module.exports = app;
-if (require.main === module) openStore(process.env.DATABASE_URL).then(async s => { if (!s.durable) console.warn('DATABASE_URL is not set: stories will be lost on restart'); const port = +process.env.PORT || 8080, srv = await app(s); srv.listen(port, () => console.log('listening on', port)); process.on('SIGTERM', () => srv.close(() => s.close().then(() => process.exit(0)))); }).catch(e => { console.error(e); process.exit(1); });
+if (require.main === module && process.env.REDIRECT_TO) require('./redirect');
+else if (require.main === module) openStore(process.env.DATABASE_URL).then(async s => { if (!s.durable) console.warn('DATABASE_URL is not set: stories will be lost on restart'); const port = +process.env.PORT || 8080, srv = await app(s); srv.listen(port, () => console.log('listening on', port)); process.on('SIGTERM', () => srv.close(() => s.close().then(() => process.exit(0)))); }).catch(e => { console.error(e); process.exit(1); });
