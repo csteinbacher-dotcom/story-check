@@ -45,6 +45,8 @@ async function app(store) {
       return view(await store.add(s)); },
     'GET /api/stories/:id': async r => view(r.s),
     'PATCH /api/stories/:id': async r => { await setFields(r.s, r.b); return r.save(); },
+    'DELETE /api/stories/:id': async (r, me) => { if (r.s.by !== me) throw new Bad('Only the person who added this story can remove it.', 403);
+      if (!await store.remove(r.s)) throw new Bad('Someone else just changed this story. Reload it.', 409); console.log('story removed:', r.s.id, 'by', me); return { removed: r.s.id }; },
     'POST /api/stories/:id/usage': async (r, me) => { const s = r.s; if (!s.center_id || !s.date) throw new Bad('Choose the center and the date first.'); s.usage = { ...tryRead(() => L.readUsage(r.b.csv, s.date, s.feature, s.center_id)), by: me, at: new Date().toISOString() }; return r.save(); },
     'POST /api/stories/:id/answer': async (r, me) => { const b = r.b, p = b.product, w = str(b.who, 120); if (p === '') { r.s.answer = null; return r.save(); }
       if (!['us', 'other', 'unsure'].includes(p)) throw new Bad('Choose what the center said.'); if (!r.s.center_id) throw new Bad('Choose the 911 center first.'); if (w.length < 2) throw new Bad('Add who at the center told you.');
